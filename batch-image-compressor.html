@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Batch Image Compressor — Compress Images to an Exact KB Size</title>
+<meta name="description" content="Compress a whole batch of images to a target size in KB — 50 KB, 100 KB, 200 KB — in your browser. No uploads, no sign-up.">
+<link rel="stylesheet" href="assets/styles.css">
+</head>
+<body data-tool="compressor" data-default-mode="kb">
+<header class="top">
+  <a class="brand" href="index.html">Batch<span>Images</span></a>
+  <nav>
+    <a href="index.html">Batch tool</a>
+    <a href="shopify-image-resizer.html">Shopify resizer</a>
+    <a href="batch-image-compressor.html">Compressor</a>
+    <a href="batch-image-converter.html">Converter</a>
+  </nav>
+</header>
+<main>
+  <h1>Compress images to an exact KB size, in bulk</h1>
+  <p class="sub">Set a target — 100 KB, 200 KB, whatever your portal demands — and every image in the batch is compressed to fit under it. In your browser, with nothing uploaded.</p>
+
+  <div class="workbench">
+    <section class="panel">
+      <div id="drop" class="drop">
+        <p class="drop-big">Drop images here</p>
+        <p class="drop-small">or</p>
+        <div>
+          <button id="pickFiles" type="button">Choose files</button>
+          <button id="pickFolder" type="button" class="ghost">Choose folder</button>
+        </div>
+        <p class="drop-note">JPG, PNG, WebP, GIF, BMP and HEIC (decoded locally on demand). Images up to 48 megapixels each.</p>
+        <input id="fileInput" type="file" accept="image/*,.heic,.heif" multiple hidden>
+        <input id="folderInput" type="file" webkitdirectory hidden>
+      </div>
+      <p id="queueEmpty" class="empty">No files yet.</p>
+      <ul id="queue" class="queue"></ul>
+    </section>
+
+    <aside class="panel settings">
+      <label class="fld"><span>Preset</span>
+        <select id="preset">
+          <option value="custom">Custom</option>
+          <option value="shopify">Shopify — 2048×2048 square</option>
+          <option value="amazon">Amazon — white background, up to 2000px</option>
+          <option value="etsy">Etsy — up to 2000px</option>
+          <option value="web">Web — 1920px WebP</option>
+        </select>
+      </label>
+      <fieldset class="modes">
+        <legend>Operation</legend>
+        <label><input type="radio" name="mode" id="modeConvert" checked> Convert format</label>
+        <label><input type="radio" name="mode" id="modeResize"> Resize</label>
+        <label><input type="radio" name="mode" id="modeKb"> Compress to target size</label>
+      </fieldset>
+      <label class="fld"><span>Output format</span>
+        <select id="format">
+          <option value="image/jpeg">JPG</option>
+          <option value="image/png">PNG</option>
+          <option value="image/webp">WebP</option>
+        </select>
+      </label>
+      <label class="fld"><span>Quality — <b id="qualityVal">90</b></span>
+        <input type="range" id="quality" min="10" max="100" value="90">
+      </label>
+      <div data-show="resize kb">
+        <label class="fld"><span>Resize mode</span>
+          <select id="resizeKind">
+            <option value="none">Keep original size</option>
+            <option value="square">Square, white padding (no cropping)</option>
+            <option value="longedge">Fit longest edge</option>
+          </select>
+        </label>
+        <label class="fld" data-kind="square"><span>Square size (px)</span>
+          <input type="number" id="squareSize" value="2048" min="64" step="1">
+        </label>
+        <label class="fld" data-kind="longedge"><span>Longest edge (px)</span>
+          <input type="number" id="edgePx" value="1920" min="64" step="1">
+        </label>
+      </div>
+      <div data-show="kb">
+        <label class="fld"><span>Target size per image (KB)</span>
+          <input type="number" id="targetKB" value="100" min="5" step="1">
+        </label>
+      </div>
+      <label class="fld"><span>Output file name prefix</span>
+        <input type="text" id="prefix" value="img">
+      </label>
+      <button id="run" class="run" type="button" disabled>Process &amp; download ZIP</button>
+      <div class="progress"><div id="progressBar"></div></div>
+      <p id="statLine" class="stat"></p>
+      <button id="clear" class="ghost small" type="button">Clear list</button>
+      <div id="summary" class="summary" style="display:none"></div>
+      <div id="failBox" class="failbox" style="display:none">
+        <h3>Not processed</h3>
+        <ul id="failList"></ul>
+      </div>
+    </aside>
+  </div>
+
+  <section class="how">
+    <h2>How it works</h2>
+    <ol>
+      <li>Add a batch — a few photos or a few hundred, mixed formats are fine.</li>
+      <li>Pick a preset for your platform, or set format, size and target KB yourself.</li>
+      <li>Download one ZIP with renamed files and a manifest.csv that accounts for every input — processed, failed or skipped, nothing goes missing silently.</li>
+    </ol>
+  </section>
+
+  <section class="faq">
+    <h2>Compressing to a target size</h2>
+    <h3>How does "compress to 100 KB" work?</h3>
+    <p>Each image is re-encoded at different quality levels until it fits under your target; if quality alone is not enough, the image is also scaled down in small steps. The target is enforced as KB = 1000 bytes, the stricter reading, so the result also passes portals that count KB that way.</p>
+    <h3>What if an image cannot reach the target?</h3>
+    <p>You still get the smallest version the tool could produce, and the manifest.csv in your ZIP flags it — nothing is silently dropped or silently oversized.</p>
+    <h3>Which format compresses best?</h3>
+    <p>WebP usually wins for photos, JPG is the most compatible. PNG only makes sense when you need transparency or lossless output.</p>
+  </section>
+</main>
+<footer>
+  BatchImages — free bulk image tools that run 100% in your browser. No uploads, no watermarks, no sign-up.
+</footer>
+<script src="assets/config.js"></script>
+<script src="assets/logic.js"></script>
+<script src="assets/zip.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
