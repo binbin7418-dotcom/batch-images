@@ -162,8 +162,6 @@
       var url = (window.BATCH_CONFIG || {}).beaconEndpoint;
       if (!url) return; // not wired up yet: stay silent, never block the tool
       payload.tool = TOOL;
-      payload.site = 'batch-images';
-      payload.page = location.pathname;
       payload.ts = new Date().toISOString();
       fetch(url, { method: 'POST', body: JSON.stringify(payload), keepalive: true, headers: { 'Content-Type': 'application/json' } }).catch(function () {});
     } catch (e) { /* beacon must never break the tool */ }
@@ -182,7 +180,7 @@
     });
 
     // Choose the ZIP sink first, while we still have the click gesture.
-    var writeFn, closeFn, memoryParts = null, downloadName = 'batch-images.zip';
+    var writeFn, closeFn, memoryParts = null, downloadName = 'batch-images.zip', fellBack = false;
     if (window.showSaveFilePicker) {
       try {
         var handle = await window.showSaveFilePicker({ suggestedName: downloadName, types: [{ description: 'ZIP archive', accept: { 'application/zip': ['.zip'] } }] });
@@ -190,7 +188,12 @@
         writeFn = function (bytes) { return writable.write(bytes); };
         closeFn = function () { return writable.close(); };
       } catch (e) {
-        return; // user cancelled the save dialog
+        // Save dialog unavailable or dismissed: fall back to the in-memory
+        // download instead of silently doing nothing.
+        memoryParts = [];
+        writeFn = function (bytes) { memoryParts.push(bytes.slice()); return Promise.resolve(); };
+        closeFn = function () { return Promise.resolve(); };
+        fellBack = true;
       }
     } else {
       memoryParts = [];
@@ -311,7 +314,8 @@
     els.summary.style.display = 'block';
     els.summary.textContent = 'Batch finished: ' + doneCount + ' converted, ' + failCount + ' failed, ' +
       jobs.filter(function (j) { return j.status === 'toobig' || j.status === 'bad'; }).length + ' skipped. ' +
-      'ZIP contains ' + zres.entries + ' files including manifest.csv — every input is accounted for in the manifest.';
+      'ZIP contains ' + zres.entries + ' files including manifest.csv — every input is accounted for in the manifest.' +
+      (fellBack ? ' Note: the save-location dialog was unavailable or dismissed, so the ZIP came down as a standard browser download instead.' : '');
     var failed = manifestRows.filter(function (r) { return r.status !== 'ok'; });
     if (failed.length) {
       els.failBox.style.display = 'block';
