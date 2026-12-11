@@ -11,7 +11,7 @@
   var els = {};
   ['drop', 'fileInput', 'folderInput', 'pickFiles', 'pickFolder', 'queue', 'queueEmpty',
    'preset', 'modeConvert', 'modeResize', 'modeKb', 'format', 'quality', 'qualityVal',
-   'resizeKind', 'squareSize', 'edgePx', 'targetKB', 'prefix', 'run', 'clear',
+   'resizeKind', 'squareSize', 'edgePx', 'targetKB', 'nameMode', 'prefix', 'run', 'clear',
    'progress', 'progressBar', 'summary', 'statLine', 'failBox', 'failList'
   ].forEach(function (id) { els[id] = $(id); });
 
@@ -100,6 +100,7 @@
       quality: parseInt(els.quality.value, 10),
       targetKB: mode === 'kb' ? Math.max(5, parseInt(els.targetKB.value, 10) || 100) : 0,
       resize: null,
+      nameMode: els.nameMode ? els.nameMode.value : 'keep',
       prefix: els.prefix.value || 'img',
       presetName: els.preset.value
     };
@@ -232,8 +233,15 @@
     var total = jobs.length;
     // Output names numbered across the whole batch in input order.
     var outIdx = 0;
+    var usedNames = {};
     jobs.forEach(function (j) {
-      if (j.status === 'queued') { j.outName = L.planOutputName(outIdx++, total, settings.prefix, L.FORMAT_EXT[settings.format]); }
+      if (j.status !== 'queued') return;
+      if (settings.nameMode === 'numbered') {
+        j.outName = L.planOutputName(outIdx, total, settings.prefix, L.FORMAT_EXT[settings.format]);
+      } else {
+        j.outName = L.keepOutputName(j.name, L.FORMAT_EXT[settings.format], usedNames);
+      }
+      outIdx++;
     });
 
     var poolSize = Math.max(1, Math.min(4, (navigator.hardwareConcurrency || 4) - 1));
@@ -250,13 +258,21 @@
         slot.resolve(m);
         dispatch(w);
       };
+      w.onerror = function () {
+        Object.keys(pending).forEach(function (id) {
+          var slot = pending[id]; delete pending[id];
+          slot.resolve({ jobId: Number(id), ok: false, error: 'worker-error' });
+        });
+        dispatch(w);
+      };
       workers.push(w);
       return w;
     }
     var cursor = 0;
     var finished = 0;
+    var dispatch = null;
     await new Promise(function (allDone) {
-      function dispatch(w) {
+      dispatch = function (w) {
         if (cursor >= work.length) {
           if (finished >= work.length) allDone();
           return;
@@ -288,7 +304,7 @@
           }
         };
         w.postMessage({ jobId: mid, blob: job.workBlob || job.file, op: { format: settings.format, quality: settings.quality, targetKB: settings.targetKB, resize: settings.resize } });
-      }
+      };
       if (!work.length) { allDone(); return; }
       for (var k = 0; k < Math.min(poolSize, work.length); k++) dispatch(spawnWorker());
     });

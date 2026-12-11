@@ -43,6 +43,18 @@
     return p + '-' + n + '.' + ext;
   }
 
+  // Keep the original file name (SKU matching), swapping only the extension.
+  // Collisions get -2, -3, ... suffixes. used is a plain object registry.
+  function keepOutputName(sourceName, ext, used) {
+    var base = String(sourceName || 'image').replace(/\\/g, '/').split('/').pop();
+    base = base.replace(/\.[^.]*$/, '').replace(/[\\/:*?"<>|]/g, '').trim() || 'image';
+    var name = base + '.' + ext;
+    var n = 2;
+    while (used && used[name.toLowerCase()]) { name = base + '-' + n + '.' + ext; n++; }
+    if (used) used[name.toLowerCase()] = true;
+    return name;
+  }
+
   /* ---------- dimension planning ---------- */
   // Square pad: canvas is size x size, image scaled to fit, never upscaled
   // when noUpscale is set, centered.
@@ -218,6 +230,7 @@
     FORMAT_EXT: FORMAT_EXT,
     seqWidth: seqWidth,
     planOutputName: planOutputName,
+    keepOutputName: keepOutputName,
     fitSquare: fitSquare,
     fitLongEdge: fitLongEdge,
     planResize: planResize,
